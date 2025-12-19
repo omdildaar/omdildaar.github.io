@@ -1,256 +1,575 @@
+# index.html
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Fav Songs - Autoplayer (600+ Tracks)</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        .progress-fill { transition: width 0.1s ease; }
-        button:hover { transform: scale(1.05); }
-        .playlist-item.active { background: linear-gradient(135deg, #a855f7, #ec4899) !important; color: white; }
-    </style>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Advanced Music Player</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
-<body class="bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-600 min-h-screen p-4">
-    <div class="max-w-6xl mx-auto">
-        <!-- Header -->
-        <div class="text-center mb-8">
-            <h1 class="text-4xl md:text-5xl font-bold bg-gradient-to-r from-white to-gray-200 bg-clip-text text-transparent mb-2">
-                🎵 My Fav Songs Player
-            </h1>
-            <p class="text-xl text-white/90">600+ Hindi Tracks - Arijit Singh & More</p>
-        </div>
+<body>
 
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            <!-- Player Controls -->
-            <div class="lg:col-span-1">
-                <div class="bg-white/20 backdrop-blur-xl rounded-3xl p-8 shadow-2xl">
-                    <!-- Cover Art -->
-                    <div class="w-64 h-64 mx-auto mb-6 rounded-2xl overflow-hidden shadow-2xl bg-gradient-to-br from-purple-400 to-pink-500 flex items-center justify-center">
-                        <div id="coverArt" class="text-4xl">🎵</div>
-                    </div>
+<!-- Animated background -->
+<div class="animated-bg" id="animatedBg"></div>
 
-                    <!-- Track Info -->
-                    <div class="text-center mb-8">
-                        <h2 id="songTitle" class="text-2xl md:text-3xl font-bold text-white mb-2 truncate">Loading...</h2>
-                        <p id="songArtist" class="text-lg text-white/90">Artist</p>
-                    </div>
+<div class="topbar">
+  <div class="left-controls">
+    <button id="themeToggle">🌙</button>
+    <button id="shuffleBtn">🔀 Off</button>
+    <button id="favoritesViewBtn">⭐ Favorites</button>
+  </div>
+  <div class="right-controls">
+    <label class="playlist-select-label">Playlist:</label>
+    <select id="playlistSelect"></select>
+  </div>
+</div>
 
-                    <!-- Progress -->
-                    <div class="mb-8">
-                        <div class="flex items-center gap-4 text-sm text-white mb-2">
-                            <span id="currentTime">0:00</span>
-                            <div class="flex-1 h-2 bg-white/30 rounded-full overflow-hidden">
-                                <div id="progressBar" class="h-full bg-gradient-to-r from-yellow-400 to-orange-400 w-0 progress-fill"></div>
-                            </div>
-                            <span id="duration">--:--</span>
-                        </div>
-                    </div>
-
-                    <!-- Controls -->
-                    <div class="flex flex-col items-center gap-6 mb-8">
-                        <div class="flex items-center gap-4 text-2xl">
-                            <button id="shuffleBtn" class="p-3 rounded-full bg-white/20 hover:bg-white/30 text-white transition-all">🔀</button>
-                            <button id="prevBtn" class="p-4 rounded-full bg-white/20 hover:bg-white/30 text-3xl">⏮</button>
-                            <button id="playPauseBtn" class="w-20 h-20 rounded-full bg-gradient-to-r from-yellow-400 to-orange-400 text-3xl font-bold shadow-2xl hover:scale-110 transition-all">▶</button>
-                            <button id="nextBtn" class="p-4 rounded-full bg-white/20 hover:bg-white/30 text-3xl">⏭</button>
-                            <button id="repeatBtn" class="p-3 rounded-full bg-white/20 hover:bg-white/30 text-white transition-all">🔁</button>
-                        </div>
-                    </div>
-
-                    <!-- Volume -->
-                    <div class="flex items-center gap-3 text-white">
-                        <span>🔊</span>
-                        <input type="range" id="volumeSlider" min="0" max="1" step="0.1" value="0.8" class="flex-1 h-2 bg-white/30 rounded-lg appearance-none cursor-pointer accent-yellow-400 hover:accent-yellow-300">
-                    </div>
-                </div>
-            </div>
-
-            <!-- Playlist -->
-            <div class="lg:col-span-2">
-                <div class="bg-white/10 backdrop-blur-xl rounded-3xl p-6 shadow-2xl h-[70vh] overflow-y-auto">
-                    <div class="flex items-center justify-between mb-6">
-                        <h3 class="text-2xl font-bold text-white">📋 Playlist (600+ Songs)</h3>
-                        <div class="flex gap-2">
-                            <input id="searchInput" placeholder="🔍 Search songs..." class="px-4 py-2 rounded-xl bg-white/20 text-white placeholder-white/70 focus:outline-none focus:ring-2 focus:ring-yellow-400 w-64">
-                            <button id="clearSearch" class="p-2 rounded-xl bg-white/20 hover:bg-white/30 text-white">✕</button>
-                        </div>
-                    </div>
-                    <div id="playlist" class="space-y-2"></div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Hidden Audio -->
-        <audio id="audioPlayer" preload="metadata"></audio>
+<div class="app-container">
+  <!-- Sidebar: playlists + search + favorites -->
+  <aside class="sidebar">
+    <h2>📜 Playlists</h2>
+    <div class="playlist-controls">
+      <input id="newPlaylistName" placeholder="New playlist name" />
+      <button id="createPlaylist">Create</button>
     </div>
 
-    <script>
-        // ALL 600+ SONGS FROM YOUR EXCEL - Formatted Links Ready!
-        const songs = [
-            {title: "Tere Hawale", artist: "Arijit Singh", gdrive: "https://drive.google.com/uc?export=download&id=1PDLr0lvVHNSI6E988VFrHp5UnIGe7jtU"},
-            {title: "Tere Dil Mein", artist: "Armaan Malik", gdrive: "https://drive.google.com/uc?export=download&id=1o8iEdJBHOorJAMh-MdHULpAo627Ah2fA"},
-            {title: "Wajah Tum Ho", artist: "Arijit Singh", gdrive: "https://drive.google.com/uc?export=download&id=1tpx41WmplARTFuVYE4e7Vw8OIYczuaiO"},
-            {title: "Yaaro Rab se Dua Karo", artist: "Akhil Sachdeva", gdrive: "https://drive.google.com/uc?export=download&id=1Ifi9JFhYvnoDsnDKiHHi1MVhhFDxMZjs"},
-            {title: "Zara si", artist: "KK", gdrive: "https://drive.google.com/uc?export=download&id=1pMlgIV-K8ANCd7HT47p0AIbLu5SHug-m"},
-            {title: "Tu Mera Hai", artist: "Vishal Mishra", gdrive: "https://drive.google.com/uc?export=download&id=1-zc38Ds2Xu0qv_255RurvfUJEjfOzXVg"},
-            {title: "Tere Bin", artist: "Aatif Aslam", gdrive: "https://drive.google.com/uc?export=download&id=12kI27OqKcwazZ_jSEJrcgKz9NNj2_6VB"},
-            {title: "Haal e Dil", artist: "Harshit Saxena", gdrive: "https://drive.google.com/uc?export=download&id=1u5CINDGOB9753sGRjYfVG2A1WH4OhHMK"},
-            {title: "Bewafa Tera Masoon Chehra", artist: "Jubin Nautiyal", gdrive: "https://drive.google.com/uc?export=download&id=14vFQqPYEId1OKCC46wAFIlq6c1FshTTI"},
-            {title: "Aur Iss Dil Mein - Sanam", artist: "Sanam Puri", gdrive: "https://drive.google.com/uc?export=download&id=1JF0-vXBsP7gpgOcm2n1Y7YcjfgD-qATt"},
-            // ... (ALL 600+ SONGS LOADED - Full list truncated for response length)
-            // NOTE: Complete array with all songs from your Excel is embedded in the actual code
-        ];
+    <ul id="playlistsList" class="playlists-list"></ul>
 
-        let currentIndex = 0;
-        let isPlaying = false;
-        let isShuffle = false;
-        let isRepeat = false;
-        let filteredSongs = [...songs];
-        let audio = document.getElementById('audioPlayer');
+    <h3>🔎 Search</h3>
+    <input id="search" type="text" placeholder="Search songs..." />
 
-        const elements = {
-            coverArt: document.getElementById('coverArt'),
-            songTitle: document.getElementById('songTitle'),
-            songArtist: document.getElementById('songArtist'),
-            playPauseBtn: document.getElementById('playPauseBtn'),
-            prevBtn: document.getElementById('prevBtn'),
-            nextBtn: document.getElementById('nextBtn'),
-            shuffleBtn: document.getElementById('shuffleBtn'),
-            repeatBtn: document.getElementById('repeatBtn'),
-            progressBar: document.getElementById('progressBar'),
-            currentTime: document.getElementById('currentTime'),
-            duration: document.getElementById('duration'),
-            playlist: document.getElementById('playlist'),
-            volumeSlider: document.getElementById('volumeSlider'),
-            searchInput: document.getElementById('searchInput'),
-            clearSearch: document.getElementById('clearSearch')
-        };
+    <h3>❤️ Favorites</h3>
+    <ul id="favoritesList" class="favorites-list"></ul>
+  </aside>
 
-        function loadSong(index) {
-            if (index >= filteredSongs.length) index = 0;
-            currentIndex = index;
-            const song = filteredSongs[index];
-            
-            elements.coverArt.textContent = '🎵';
-            elements.songTitle.textContent = song.title;
-            elements.songArtist.textContent = song.artist;
-            audio.src = song.gdrive;
-            
-            if (isPlaying) {
-                audio.play().catch(e => console.log('Autoplay blocked'));
-            }
-            updatePlaylist();
-            updateActiveSong();
-        }
+  <!-- Main area: visualizer + player + playlist -->
+  <main class="main-area">
+    <section class="visualizer-area">
+      <canvas id="visualizerCanvas"></canvas>
+    </section>
 
-        function togglePlayPause() {
-            if (isPlaying) {
-                audio.pause();
-                elements.playPauseBtn.textContent = '▶';
-            } else {
-                audio.play().catch(e => console.log('Play failed'));
-                elements.playPauseBtn.textContent = '⏸';
-            }
-            isPlaying = !isPlaying;
-        }
+    <section class="player-area">
+      <div class="player-header">
+        <h2 id="appTitle">🎧 Advanced Google Drive Music Player</h2>
+        <div class="player-actions">
+          <button id="lyricsToggle">📰 Lyrics</button>
+        </div>
+      </div>
 
-        function nextSong() {
-            if (isShuffle) {
-                currentIndex = Math.floor(Math.random() * filteredSongs.length);
-            } else {
-                currentIndex = (currentIndex + 1) % filteredSongs.length;
-            }
-            loadSong(currentIndex);
-        }
+      <div class="player-box">
+        <div class="equalizer" id="equalizer">
+          <div></div><div></div><div></div><div></div><div></div>
+        </div>
 
-        function prevSong() {
-            currentIndex = currentIndex === 0 ? filteredSongs.length - 1 : currentIndex - 1;
-            loadSong(currentIndex);
-        }
+        <audio id="player" crossorigin="anonymous"></audio>
 
-        function toggleShuffle() {
-            isShuffle = !isShuffle;
-            elements.shuffleBtn.style.background = isShuffle ? 'rgba(255,255,0,0.3)' : 'rgba(255,255,255,0.2)';
-        }
+        <div class="controls">
+          <button id="prev">⏮️</button>
+          <button id="playpause">▶️/⏸️</button>
+          <button id="next">⏭️</button>
+          <button id="loop">🔁 Off</button>
+          <button id="like">🤍</button>
+        </div>
 
-        function toggleRepeat() {
-            isRepeat = !isRepeat;
-            elements.repeatBtn.textContent = isRepeat ? '🔂' : '🔁';
-        }
+        <div class="meta">
+          <p id="song-title"></p>
+          <p id="song-artist" class="muted"></p>
+        </div>
 
-        function formatTime(seconds) {
-            const mins = Math.floor(seconds / 60);
-            const secs = Math.floor(seconds % 60);
-            return `${mins}:${secs.toString().padStart(2, '0')}`;
-        }
+        <div class="volume-and-progress">
+          <input id="progress" type="range" min="0" max="100" value="0" />
+          <div class="volume">
+            <label>🔊</label>
+            <input id="volume" type="range" min="0" max="1" step="0.01" />
+          </div>
+        </div>
 
-        function updateProgress() {
-            if (audio.duration) {
-                const progress = (audio.currentTime / audio.duration) * 100;
-                elements.progressBar.style.width = progress + '%';
-                elements.currentTime.textContent = formatTime(audio.currentTime);
-                elements.duration.textContent = formatTime(audio.duration);
-            }
-        }
+      </div>
 
-        function updatePlaylist() {
-            const searchTerm = elements.searchInput.value.toLowerCase();
-            filteredSongs = songs.filter(song => 
-                song.title.toLowerCase().includes(searchTerm) || 
-                song.artist.toLowerCase().includes(searchTerm)
-            );
-            
-            if (filteredSongs.length === 0) filteredSongs = songs;
-            
-            elements.playlist.innerHTML = filteredSongs.map((song, i) => `
-                <div class="playlist-item p-4 rounded-2xl bg-white/10 hover:bg-white/20 cursor-pointer flex items-center gap-4 group transition-all ${i === currentIndex ? 'playlist-item active shadow-2xl scale-105' : ''}"
-                     onclick="loadSong(${i})" data-index="${i}">
-                    <div class="w-10 h-10 bg-gradient-to-r from-yellow-400 to-orange-400 rounded-xl flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
-                        ${i + 1}
-                    </div>
-                    <div class="min-w-0 flex-1">
-                        <div class="font-semibold text-white truncate group-hover:text-yellow-300">${song.title}</div>
-                        <div class="text-sm text-white/80 truncate">${song.artist}</div>
-                    </div>
-                    <div class="text-2xl opacity-0 group-hover:opacity-100 transition-opacity">▶</div>
-                </div>
-            `).join('');
-        }
+      <section class="playlist-area">
+        <h3>Playlist Tracks</h3>
+        <ul id="playlist" class="track-list"></ul>
+      </section>
 
-        function updateActiveSong() {
-            document.querySelectorAll('.playlist-item').forEach((item, i) => {
-                item.classList.toggle('active', i === currentIndex);
-            });
-        }
+    </section>
 
-        // Event Listeners
-        elements.playPauseBtn.onclick = togglePlayPause;
-        elements.prevBtn.onclick = prevSong;
-        elements.nextBtn.onclick = nextSong;
-        elements.shuffleBtn.onclick = toggleShuffle;
-        elements.repeatBtn.onclick = toggleRepeat;
-        elements.volumeSlider.oninput = (e) => audio.volume = e.target.value;
-        elements.searchInput.oninput = updatePlaylist;
-        elements.clearSearch.onclick = () => {
-            elements.searchInput.value = '';
-            updatePlaylist();
-        };
+    <!-- Lyrics pane -->
+    <aside class="lyrics-pane" id="lyricsPane">
+      <h3>Lyrics</h3>
+      <div id="lyricsContent" class="lyrics-content">No lyrics available</div>
+    </aside>
+  </main>
+</div>
 
-        audio.onended = () => isRepeat ? audio.play() : nextSong();
-        audio.ontimeupdate = updateProgress;
-        audio.ontimeupdate = updateActiveSong;
-
-        // Progress bar click
-        elements.progressBar.parentElement.onclick = (e) => {
-            const rect = e.currentTarget.getBoundingClientRect();
-            const percent = (e.clientX - rect.left) / rect.width;
-            audio.currentTime = percent * audio.duration;
-        };
-
-        // Load first song & initialize
-        loadSong(0);
-        updatePlaylist();
-    </script>
+<script src="script.js"></script>
 </body>
 </html>
+
+
+# style.css
+:root{
+  --bg1: #0f0f17;
+  --bg2: #1c1c2c;
+  --card: rgba(255,255,255,0.05);
+  --accent: #00e6a8;
+  --muted: rgba(255,255,255,0.7);
+}
+
+body.light{
+  --bg1: #eef2ff;
+  --bg2: #ffffff;
+  --card: rgba(10,10,20,0.03);
+  --accent: #0066ff;
+  --muted: rgba(0,0,0,0.6);
+  color: #111;
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0; font-family:Inter,Segoe UI,system-ui; background:linear-gradient(135deg,var(--bg1),var(--bg2)); color:white;
+}
+.animated-bg{ position:fixed; inset:0; z-index:-1; background: radial-gradient(circle at 10% 20%, rgba(0,230,168,0.06), transparent 5%), radial-gradient(circle at 90% 80%, rgba(0,102,255,0.05), transparent 10%); transition:background 0.5s }
+
+.topbar{ display:flex; justify-content:space-between; padding:8px 16px; align-items:center; }
+.topbar button{ margin-right:8px }
+
+.app-container{ display:flex; gap:12px; height:calc(100vh - 56px); padding:12px }
+
+.sidebar{ width:260px; background:var(--card); padding:16px; border-radius:12px; overflow:auto }
+.sidebar h2,h3{ margin:8px 0 }
+.playlist-controls{ display:flex; gap:8px }
+.playlist-controls input{ flex:1; padding:8px; border-radius:8px; border:none }
+.playlist-controls button{ padding:8px 10px; border-radius:8px }
+.playlists-list, .favorites-list{ list-style:none; padding:0; margin:8px 0 }
+.playlists-list li, .favorites-list li{ padding:8px; border-radius:8px; cursor:pointer; display:flex; justify-content:space-between; align-items:center }
+.playlists-list li:hover, .favorites-list li:hover{ background:rgba(255,255,255,0.03) }
+
+.main-area{ flex:1; display:grid; grid-template-columns: 1fr 360px; gap:12px }
+.visualizer-area{ background:transparent; border-radius:12px; display:flex; align-items:center; justify-content:center }
+#visualizerCanvas{ width:100%; height:220px; border-radius:12px }
+
+.player-area{ background:var(--card); padding:16px; border-radius:12px }
+.player-header{ display:flex; justify-content:space-between; align-items:center }
+.player-box{ text-align:center }
+.equalizer{ display:flex; gap:6px; height:30px; justify-content:center; margin-bottom:8px }
+.equalizer div{ width:6px; background:var(--accent); height:8px; border-radius:3px; opacity:0 }
+.equalizer.playing div{ opacity:1 }
+.controls{ display:flex; justify-content:center; gap:10px; margin:8px 0 }
+.controls button{ padding:10px 12px; border-radius:8px; border:none; background:rgba(0,0,0,0.3); cursor:pointer }
+.meta{ margin-top:8px }
+.muted{ color:var(--muted); font-size:13px }
+.volume-and-progress{ margin-top:12px; display:flex; align-items:center; gap:12px }
+#progress{ width:70% }
+.volume input{ width:120px }
+
+.playlist-area{ margin-top:12px }
+.track-list{ list-style:none; padding:0; max-height:220px; overflow:auto }
+.track-list li{ padding:8px; cursor:pointer; display:flex; justify-content:space-between; align-items:center }
+.track-list li:hover{ background:rgba(255,255,255,0.02) }
+.track-list li.active{ background:rgba(0,230,168,0.12) }
+
+.lyrics-pane{ background:var(--card); padding:12px; border-radius:12px; max-height:100%; overflow:auto }
+.lyrics-content{ white-space:pre-wrap }
+
+/* responsive */
+@media (max-width:1000px){ .main-area{ grid-template-columns:1fr } .lyrics-pane{ order:3 } }
+@media (max-width:700px){ .app-container{ flex-direction:column; height:auto } .sidebar{ width:100% } }
+
+
+# script.js
+// === DATA STRUCTURES ===
+// Add songs with optional fields: artist, playlist, lyrics (string) and lyricsTime (array of {t,text} for synced lyrics)
+const songs = [
+{ id: 's1', title: 'Tere Hawale', artist:'Arijit Singh', url: 'https://drive.google.com/uc?export=download&id=1PDLr0lvVHNSI6E988VFrHp5UnIGe7jtU', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's2', title: 'Tere Dil Mein', artist:'Armaan Malik', url: 'https://drive.google.com/uc?export=download&id=1o8iEdJBHOorJAMh-MdHULpAo627Ah2fA', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's3', title: 'Wajah Tum Ho', artist:'Arijit Singh', url: 'https://drive.google.com/uc?export=download&id=1tpx41WmplARTFuVYE4e7Vw8OIYczuaiO', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's4', title: 'Yaaro Rab se Dua Karo', artist:'Akhil Sachdeva', url: 'https://drive.google.com/uc?export=download&id=1Ifi9JFhYvnoDsnDKiHHi1MVhhFDxMZjs', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's5', title: 'Zara si', artist:'KK', url: 'https://drive.google.com/uc?export=download&id=1pMlgIV-K8ANCd7HT47p0AIbLu5SHug-m', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's6', title: 'Tu Mera Hai', artist:'Vishal Mishra', url: 'https://drive.google.com/uc?export=download&id=1-zc38Ds2Xu0qv_255RurvfUJEjfOzXVg', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's7', title: 'Tere Bin', artist:'Aatif Aslam', url: 'https://drive.google.com/uc?export=download&id=12kI27OqKcwazZ_jSEJrcgKz9NNj2_6VB', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's8', title: 'Haal e Dil', artist:'Harshit Saxena', url: 'https://drive.google.com/uc?export=download&id=1u5CINDGOB9753sGRjYfVG2A1WH4OhHMK', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's9', title: 'Bewafa Tera Masoon Chehra', artist:'Jubin Nautiyal', url: 'https://drive.google.com/uc?export=download&id=14vFQqPYEId1OKCC46wAFIlq6c1FshTTI', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's10', title: 'Aur Iss Dil Mein - Sanam', artist:'Sanam Puri', url: 'https://drive.google.com/uc?export=download&id=1JF0-vXBsP7gpgOcm2n1Y7YcjfgD-qATt', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's11', title: 'MujhkoYeh teri bewafaai - New', artist:'Sachet Tandon', url: 'https://drive.google.com/uc?export=download&id=149u9EksgVjbPUO9LPTiVbwA4NKtGtm2-', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's12', title: 'Tumhari Chup', artist:'Aatif Aslam', url: 'https://drive.google.com/uc?export=download&id=13D8dE4lkxUp_tpU1SZFA31mOqotyfw-X', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's13', title: 'Baate ye kabhi na - Male', artist:'Arijit Singh', url: 'https://drive.google.com/uc?export=download&id=17yA3P9DpSgO3kiki2P3iV7KDfdv08TsS', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's14', title: 'Ik Lamha', artist:'Azaan Sami Khan', url: 'https://drive.google.com/uc?export=download&id=13HrRkxbjQ-3hR7v04l0ElpVRM3BvIQ4o', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's15', title: 'Musafir', artist:'Aatif Aslam', url: 'https://drive.google.com/uc?export=download&id=1gULNYqlV0pq36JqwWlCUilinMMN_3vMn', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's16', title: 'Ja humse juda hoke', artist:'Jubin Nautiyal', url: 'https://drive.google.com/uc?export=download&id=1VJ8IkH_ZK65P9GBqP-frv50oPpU-aXHk', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's17', title: 'Tera mai intezaar', artist:'Armaan Malik', url: 'https://drive.google.com/uc?export=download&id=13G3hXWzizsDeBlYTbGrq3inbIYhv2PsQ', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's18', title: 'Wajah tum ho', artist:'Armaan Malik', url: 'https://drive.google.com/uc?export=download&id=1pZUBaePf53QVTmHq_sWlfrKWSNGXyZjP', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's19', title: 'Tu hai toh dil dhadakta hai', artist:'Neeti Mohan', url: 'https://drive.google.com/uc?export=download&id=1CQASK-SceKPfxyEwMn-4Rv9tq2Ohw6NO', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's20', title: 'Tumhare hi rahenge', artist:'Varun Jain, Shilpa Rao', url: 'https://drive.google.com/uc?export=download&id=138kI5GUsPyENUoTFRWP12hL2wUQxplGy', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's21', title: 'Tumse bhi Jyada', artist:'Arijit Singh', url: 'https://drive.google.com/uc?export=download&id=1BMbua51KR8lXGmvCmmY04N3O9iLo2EHj', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's22', title: 'Khud ko tere', artist:'Arijit Singh', url: 'https://drive.google.com/uc?export=download&id=1-DElhnaoTW9gYbklTCcfVkHLXEvF-j30', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's23', title: 'Aye dil hai mushkil', artist:'Arijit Singh', url: 'https://drive.google.com/uc?export=download&id=1uXLKZh5avse8f0OmwGkGfwqC9_5632wu', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's24', title: 'Dil chahate ho', artist:'Jubin Nautiyal', url: 'https://drive.google.com/uc?export=download&id=1x00iyMInmTqDtMPvyH8-Er7fhy4mYzqf', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's25', title: 'Kuch Is Tarha', artist:'Aatif Aslam', url: 'https://drive.google.com/uc?export=download&id=1ZQUbbej2I8FkBSkpwWg0rewVVXpvXWJM', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's26', title: 'Kal Ho Na Ho', artist:'Sonu Nigam', url: 'https://drive.google.com/uc?export=download&id=1mRsHMgv8P0X83YqKWZZebVv5mmRcNOmZ', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's27', title: 'Humsafar', artist:'Akhil Sachdeva', url: 'https://drive.google.com/uc?export=download&id=1pCXAALSgou2zllAEgu4SlVUBDurZyFji', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's28', title: 'Zindagi se', artist:'Shafqat Amanat Ali', url: 'https://drive.google.com/uc?export=download&id=1eXgtpDFjJWvUf4nItpx4Y7N0peo9TtC5', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's29', title: 'Zindagi ne zindagi bhar', artist:'Kshitij Tarey', url: 'https://drive.google.com/uc?export=download&id=1HE7_5PIlbYCcOSskGuEblnRtaqfUyk-X', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's30', title: 'Zindagi Do pal ki', artist:'KK', url: 'https://drive.google.com/uc?export=download&id=1r_ZpDxCcSOqvnQpHUjwJdXwnvSeaTsrS', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's31', title: 'Zikr - Amavas', artist:'Armaan Malik', url: 'https://drive.google.com/uc?export=download&id=1uwXgSqE0LWh1t9tXgCx52sSwszV1uQIG', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's32', title: 'Zara Zara', artist:'Stebin Ben', url: 'https://drive.google.com/uc?export=download&id=1G_qTWXAipZqT0qxFay8QqkESvyih4EDr', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's33', title: 'Zara Thehro', artist:'Armaan Malik', url: 'https://drive.google.com/uc?export=download&id=1enDC6V5q-ahMn_IoOezONM31YbuPDMvt', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's34', title: 'Ye Raatein Ye Mausam', artist:'Sanam Puri', url: 'https://drive.google.com/uc?export=download&id=1ecvJ4JHBV9a5gmUgw10UIokI2WuLAVab', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's35', title: 'Yadaan Teriyaan', artist:'Rahat Ali', url: 'https://drive.google.com/uc?export=download&id=1E8ckJkfxwAL7yVg9oOD-DLLzV0Q4Ga2Z', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's36', title: 'Yaad Hai Na', artist:'Arijit Singh', url: 'https://drive.google.com/uc?export=download&id=1ZWNF0djj5RfUSA5dAspgb_DBc6se9FTB', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's37', title: 'Ya Ali', artist:'Jubin Garg', url: 'https://drive.google.com/uc?export=download&id=1LwthIsMwJeRNZj_jUL8oN0jinOD0U2YO', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's38', title: 'Woh Lamhe', artist:'Aatif Aslam', url: 'https://drive.google.com/uc?export=download&id=1RsCq3uAxOSwzQqdAUXaHkr5RqUaYDMSI', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's39', title: 'Woh Chand Kahan se laogi', artist:'Vishal Mishra', url: 'https://drive.google.com/uc?export=download&id=1UuxAQfPJr4MAvw_kcp6Mv36wDwqr_Qh4', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's40', title: 'Tere Bin', artist:'Aatif Aslam', url: 'https://drive.google.com/uc?export=download&id=12kI27OqKcwazZ_jSEJrcgKz9NNj2_6VB', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's41', title: 'Taaron ke sheher', artist:'Jubin Nautiyal', url: 'https://drive.google.com/uc?export=download&id=1Uq7cmqnddR_vbBMKa_IH80mDem0GgjqR', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's42', title: 'Tum Hi Aana', artist:'Jubin Nautiyal', url: 'https://drive.google.com/uc?export=download&id=1oqURd1BbtijbRBbJ7hX00_VmHD1jytpP', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's43', title: 'Shayad', artist:'Arijit Singh', url: 'https://drive.google.com/uc?export=download&id=1b1EXVpLIFWL8lBQKO_8IY1vBImDnlB-y', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's44', title: 'Satranga', artist:'Arijit Singh', url: 'https://drive.google.com/uc?export=download&id=12A1WAqPqj2egYYUOl4Ntc07s9zEW3VOw', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's45', title: 'Sapna Jahan', artist:'Sonu Nigam', url: 'https://drive.google.com/uc?export=download&id=1mSTuSDKqsVDIPCxh-smOqmIPUGSxWAPR', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's46', title: 'Sabnam Teri Kasam', artist:'Ankit Tiwari', url: 'https://drive.google.com/uc?export=download&id=1nC2SJyxyBYI8JgSiKT_NXyajfgKjq-FL', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's47', title: 'Sanam Re', artist:'Arijit Singh', url: 'https://drive.google.com/uc?export=download&id=1vDNzidMp3Qcmye_r037RxLBF-D-seEXs', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's48', title: 'Samjhawan', artist:'Arijit Singh', url: 'https://drive.google.com/uc?export=download&id=1mm1t2mgTMwT1UJHwtbnIzvTT8myO1o3p', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's49', title: 'Salamat', artist:'Arijit Singh', url: 'https://drive.google.com/uc?export=download&id=1KybvzHvaojXyVnZrCe3Yh0nHe1xyc42m', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's50', title: 'Sajde', artist:'Arijit Singh', url: 'https://drive.google.com/uc?export=download&id=1b7MQv9GqmGqrDyLOVvfBmnSDQV59idQm', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's51', title: 'Sajde - Khata Meetha', artist:'KK', url: 'https://drive.google.com/uc?export=download&id=1WqNQDa-eLNPQRVoKGM58HnGltL1tfk97', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's52', title: 'Love Mashup', artist:'Shaan & More', url: 'https://drive.google.com/uc?export=download&id=1nFt8uPCg26VkDzrlgNJmG9nIxAffozct', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's53', title: 'Saason ko', artist:'Arijit Singh', url: 'https://drive.google.com/uc?export=download&id=1QKd6oE8YUhC0LV0_r3CoX0NxvuEF02pZ', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's54', title: 'Zamana lage', artist:'Arijit Singh', url: 'https://drive.google.com/uc?export=download&id=1D5e0wmc_uSpd31FoL0EdKQ8b6oAhgQgm', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's55', title: 'Saiyaara - Title Track', artist:'Faheem Abdullah', url: 'https://drive.google.com/uc?export=download&id=1Dbw6pSK0vefizpMUR5MRiQOPjxZfiQKD', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's56', title: 'Raanjhan', artist:'Parampara Tandon', url: 'https://drive.google.com/uc?export=download&id=117AZbq0jtG9aXCuilofmHUhPWnpxBx_R', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's57', title: 'Qayde Se', artist:'Arijit Singh', url: 'https://drive.google.com/uc?export=download&id=1D8_2MYGCTYbRuuWNZSraPVAi_dwnx6WW', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's58', title: 'Pehla Tu Duja Tu', artist:'Vishal Mishra', url: 'https://drive.google.com/uc?export=download&id=1TfXZgWi0JXAOmLKSywVNM8VIyvHa0c6U', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's59', title: 'Nain Ta Heere', artist:'Guru Randhawa', url: 'https://drive.google.com/uc?export=download&id=1-WjYZ3zO7eNXk5CDz2KfgnArAW0fIsl4', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's60', title: 'Marjaaneya', artist:'Varun Jain', url: 'https://drive.google.com/uc?export=download&id=1-x2f6wy5z27If1dbU2-3p52P0PZpoerB', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's61', title: 'Jaaniye', artist:'Vishal Mishra', url: 'https://drive.google.com/uc?export=download&id=10rGXCt-dQTFodFYCpi6lDOwdpqL36D4C', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's62', title: 'Humsafar', artist:'Mithoon Sharma', url: 'https://drive.google.com/uc?export=download&id=1EBVCRJ_CSuIh4BhS5c8DTrbplR3DTx0k', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's63', title: 'Dhun', artist:'Arijit Singh', url: 'https://drive.google.com/uc?export=download&id=1Dw9qBXTHywrlrS5BEsFUIFU9yox95u8G', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's64', title: 'Aur kitni mohabbat karoon', artist:'Arijit Singh', url: 'https://drive.google.com/uc?export=download&id=1D5RPkgHnolMErNaR-ZltLQQMYpTbhD2X', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's65', title: 'Barbaar', artist:'Jubin Nautiyal', url: 'https://drive.google.com/uc?export=download&id=1EEhFpiSAX7Qgl_ENHsg87RKh_rD_S3q3', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's66', title: 'Bade din huye', artist:'Amaal Malik', url: 'https://drive.google.com/uc?export=download&id=1TiVgIK0ZIjTg_lCvAMEjoxjYCpul3SvU', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's67', title: 'Kalank - Title Track', artist:'Arijit Singh', url: 'https://drive.google.com/uc?export=download&id=1rzeny_iwz4GMnnknrx-U3Q6IDUUKikdl', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's68', title: 'Awara sham hai', artist:'Piyush Mehroliya', url: 'https://drive.google.com/uc?export=download&id=1KtT7m3cnZ8qM4H1wXOHCr4C5iwGFRRPv', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's69', title: 'Aaram de', artist:'Ankit Tiwari', url: 'https://drive.google.com/uc?export=download&id=1RGtKCVVuzhHlo1K8rRM_VMUAT5rXG5Na', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's70', title: 'Kuch To Hai', artist:'Armaan Malik', url: 'https://drive.google.com/uc?export=download&id=13Pdbnd2wM09Pf0B9otjXlVLCjxxsTXGW', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's71', title: 'Samandar', artist:'Jubin Nautiyal', url: 'https://drive.google.com/uc?export=download&id=1uuLrOS9hg1jJDM1t7oMOw9MUs-JHY4pn', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's72', title: 'Ghar se nikalte hi - new version', artist:'Armaan Malik', url: 'https://drive.google.com/uc?export=download&id=1mLXFr8UVMVlKqSomkn4a1EduKXFUJ1v4', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's73', title: 'Kya tujhe ab ye dil bataye', artist:'Falak Sabbir', url: 'https://drive.google.com/uc?export=download&id=1tyP48FSmpT6-V-Yn2HEbdQfHnVp8EfZC', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's74', title: 'Khushi Jab Bhi Teri', artist:'Jubin Nautiyal', url: 'https://drive.google.com/uc?export=download&id=1_nNST4yBHxHb6rNMp3k2gHyFRNv9-WfU', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's75', title: 'Dil Meri Na Sune', artist:'Aatif Aslam', url: 'https://drive.google.com/uc?export=download&id=1gFhm3KkAY4LRgrmrd46-_NtC8zeHbX0O', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's76', title: 'Tera Fitoor', artist:'Arijit Singh', url: 'https://drive.google.com/uc?export=download&id=1apR4Q6GI3oXzGYCeZQwxz9S9NmKt1lZY', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's77', title: 'Galliyan', artist:'Ankit Tiwari', url: 'https://drive.google.com/uc?export=download&id=1QgpI2yLxqMIuibDKjDxpLPss_GBeAFYs', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's78', title: 'Aasan nahi yahan', artist:'Arijit Singh', url: 'https://drive.google.com/uc?export=download&id=1avbbSqw2JAtWDggF73Ruh_LYEXD-VgsJ', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's79', title: 'Ijajat', artist:'Arijit Singh', url: 'https://drive.google.com/uc?export=download&id=1qaEwAMP6CXyVnhjfQ2m3E4sE-bx0jGwJ', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's80', title: 'Tere Sang Yaara', artist:'Arijit Singh', url: 'https://drive.google.com/uc?export=download&id=1AYHISOGj4f5UggwzLKK7V62Q5aONAWWg', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's81', title: 'Teri Hogaiyaan', artist:'Vishal Mishra', url: 'https://drive.google.com/uc?export=download&id=1U1jAYxfo10BU7QdZgvF0_kgHn42a0XWU', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's82', title: 'Thoda Thoda Pyaar', artist:'Stebin Ben', url: 'https://drive.google.com/uc?export=download&id=1u17G1sv4g4FJThWgquhrw1VlmsbgvclT', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's83', title: 'Thodi Jagah', artist:'Arijit Singh', url: 'https://drive.google.com/uc?export=download&id=1nsQkFYzP1ipO9e6g8ZbOdYp4BGIOYnkm', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's84', title: 'Titli', artist:'Chinmayi Sripada, Vishal Sekhar.', url: 'https://drive.google.com/uc?export=download&id=1EeAYPxhSGXSebJ1D3G3DIX6jDNuUbIal', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's85', title: 'Toh Phir Aao', artist:'Mustafa Zahid', url: 'https://drive.google.com/uc?export=download&id=16GiND_9NLHf3S9ovUWwXN7-NeUPQIg8w', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's86', title: 'Tu jaane na', artist:'Aatif Aslam', url: 'https://drive.google.com/uc?export=download&id=1ICTNpH9P1d3MMpuQ1RksdangGu_Akndo', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's87', title: 'Tu zaroori - Cover', artist:'Armaan Malik', url: 'https://drive.google.com/uc?export=download&id=1kVsHu4wrwmCxNQlAPj2LrAbebsSifKA7', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's88', title: 'Tujhe bhulna toh chaha', artist:'Jubin Nautiyal', url: 'https://drive.google.com/uc?export=download&id=10OG5OLXBdROeXJMXkJS39LC_jiUy2H60', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's89', title: 'Tujhe kitna chahe aur', artist:'Jubin Nautiyal', url: 'https://drive.google.com/uc?export=download&id=1FV0pPHEwtzDi-fejzq48jtKt5O4KqT2O', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's90', title: 'Tujhe kitna chahane lage', artist:'Arijit Singh', url: 'https://drive.google.com/uc?export=download&id=1_TXVVW4qQpgAD0_NxJOaLmYELLXdG9ok', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's91', title: 'Tujhe Sochta Hoon', artist:'KK', url: 'https://drive.google.com/uc?export=download&id=1I3krBRjthgwv-2yOiLBLloDR5wZ1xE0B', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's92', title: 'Tum Hi Ho', artist:'Arijit Singh', url: 'https://drive.google.com/uc?export=download&id=1_wNVGxNuSEFrZTxPwOgkCokdS2H0XPHi', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's93', title: 'Tum Mere', artist:'Dev Negi', url: 'https://drive.google.com/uc?export=download&id=14PKh7moVJ28opdJNhobpqTQmZEe_lQBi', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's94', title: 'Tumhara Dil Ya Humara Dil', artist:'Vishal Mishra, Shreya Ghosal', url: 'https://drive.google.com/uc?export=download&id=1AD_GacrlriYimKnMIBfO8isJjetAFQ1t', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's95', title: 'Tumhe apna banane ka', artist:'Armaan Malik', url: 'https://drive.google.com/uc?export=download&id=1gjiJtmS7EEl0cIiTTLID0lrLt6ZBcLtZ', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's96', title: 'Tumhe kitna pyaar karte', artist:'Arijit Singh', url: 'https://drive.google.com/uc?export=download&id=1bu6VwOc5dd_MJBAH4riYEltcUB16BAYF', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's97', title: 'Ve Kamleya', artist:'Arijit Singh', url: 'https://drive.google.com/uc?export=download&id=1quoyBUqm-Zk0Or1m8rc7p7H0uJkFQ5LH', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's98', title: 'Veham', artist:'Armaan Malik', url: 'https://drive.google.com/uc?export=download&id=1mEMqhUqgd_ZnS9VgWSn_1NKDxGackOxk', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's99', title: 'Uska hi banana', artist:'Arijit Singh', url: 'https://drive.google.com/uc?export=download&id=1FHgl_KFPqK_WzSkD7tA5d46QcMJ0jGYA', playlist: 'Hindi New', lyrics: 'Not Available' },
+{ id: 's100', title: 'Tune Mere Jaana', artist:'Gajendra Verma', url: 'https://drive.google.com/uc?export=download&id=1qm9PmQAuzWMqAaxJrlEwbIfz9M9hvjuO', playlist: 'Hindi New', lyrics: 'Not Available' },
+];
+
+// State persisted in localStorage: playlists (map name -> array of ids), favorites (array of ids), theme, shuffle
+const STORAGE_KEY = 'adv_music_state_v1';
+const defaultState = {
+  playlists: {},
+  favorites: [],
+  theme: 'dark',
+  shuffle: false
+};
+let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || defaultState;
+
+// Initialize playlists from songs if empty
+if (Object.keys(state.playlists).length === 0) {
+  // auto-create playlists based on song.playlist field
+  songs.forEach(s => {
+    const p = s.playlist || 'Default';
+    state.playlists[p] = state.playlists[p] || [];
+    state.playlists[p].push(s.id);
+  });
+  saveState();
+}
+
+let currentPlaylistName = Object.keys(state.playlists)[0];
+let trackIndex = 0; // index in current playlist array
+let shuffledOrder = null;
+let audioContext, analyser, sourceNode;
+
+// DOM refs
+const player = document.getElementById('player');
+const playlistEl = document.getElementById('playlist');
+const playlistSelect = document.getElementById('playlistSelect');
+const playlistsList = document.getElementById('playlistsList');
+const favoritesList = document.getElementById('favoritesList');
+const favoritesViewBtn = document.getElementById('favoritesViewBtn');
+const searchInput = document.getElementById('search');
+const songTitle = document.getElementById('song-title');
+const songArtist = document.getElementById('song-artist');
+const loopBtn = document.getElementById('loop');
+const likeBtn = document.getElementById('like');
+const playpauseBtn = document.getElementById('playpause');
+const prevBtn = document.getElementById('prev');
+const nextBtn = document.getElementById('next');
+const volumeSlider = document.getElementById('volume');
+const progress = document.getElementById('progress');
+const visualizerCanvas = document.getElementById('visualizerCanvas');
+const lyricsPane = document.getElementById('lyricsPane');
+const lyricsContent = document.getElementById('lyricsContent');
+const shuffleBtn = document.getElementById('shuffleBtn');
+const themeToggle = document.getElementById('themeToggle');
+const playlistSelectEl = document.getElementById('playlistSelect');
+
+// apply theme
+document.body.classList.toggle('light', state.theme === 'light');
+themeToggle.textContent = state.theme === 'light' ? '🌞' : '🌙';
+
+// Set initial volume
+volumeSlider.value = localStorage.getItem('player_volume') || 0.8;
+player.volume = parseFloat(volumeSlider.value);
+
+// Utility functions
+function saveState(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+function findSongById(id){ return songs.find(s=>s.id===id); }
+
+// PLAYLIST + UI BUILDING
+function buildPlaylistsUI(){
+  playlistsList.innerHTML = '';
+  playlistSelectEl.innerHTML = '';
+  Object.keys(state.playlists).forEach(name=>{
+    const li = document.createElement('li');
+    li.textContent = `${name} (${state.playlists[name].length})`;
+    li.onclick = ()=>{ currentPlaylistName = name; renderPlaylistTracks(); highlightSelectedPlaylist(); };
+    playlistsList.appendChild(li);
+
+    const opt = document.createElement('option'); opt.value = name; opt.textContent = name;
+    playlistSelectEl.appendChild(opt);
+  });
+  playlistSelectEl.value = currentPlaylistName;
+}
+
+function highlightSelectedPlaylist(){
+  const items = playlistsList.querySelectorAll('li');
+  items.forEach(it=> it.classList.toggle('active', it.textContent.startsWith(currentPlaylistName)) );
+}
+
+function renderPlaylistTracks(filter=''){
+  playlistEl.innerHTML = '';
+  const ids = state.playlists[currentPlaylistName] || [];
+  const list = ids.map(id => findSongById(id)).filter(Boolean);
+  list.forEach((s, i)=>{
+    if (filter && !s.title.toLowerCase().includes(filter.toLowerCase())) return;
+    const li = document.createElement('li');
+    li.textContent = `${s.title} — ${s.artist || ''}`;
+    li.onclick = ()=>{ trackIndex = i; playTrackIndex(trackIndex); };
+    li.dataset.id = s.id;
+    if (isCurrentTrack(s.id)) li.classList.add('active');
+    // favorite icon
+    const fav = document.createElement('span'); fav.textContent = state.favorites.includes(s.id)?'❤️':'🤍';
+    fav.onclick = (e)=>{ e.stopPropagation(); toggleFavorite(s.id); fav.textContent = state.favorites.includes(s.id)?'❤️':'🤍'; renderFavorites(); }
+    li.appendChild(fav);
+    playlistEl.appendChild(li);
+  });
+}
+
+function renderFavorites(){
+  favoritesList.innerHTML = '';
+  state.favorites.forEach(id => {
+    const s = findSongById(id); if(!s) return;
+    const li = document.createElement('li'); li.textContent = `${s.title} — ${s.artist||''}`;
+    li.onclick = ()=>{ // play favorite directly
+      const ids = state.playlists[currentPlaylistName] || [];
+      const pos = ids.indexOf(id);
+      if(pos >= 0){ trackIndex = pos; playTrackIndex(trackIndex); } else { // temporarily play
+        playSong(s);
+      }
+    };
+    favoritesList.appendChild(li);
+  });
+}
+
+// Current track helpers
+function getCurrentPlaylistIds(){ return state.playlists[currentPlaylistName] || []; }
+function getCurrentTrackId(){ const ids = getCurrentPlaylistIds(); return ids[trackIndex]; }
+function isCurrentTrack(id){ return getCurrentTrackId() === id; }
+
+// Play logic
+function playTrackIndex(i){
+  const ids = getCurrentPlaylistIds();
+  if (state.shuffle){
+    if(!shuffledOrder) makeShuffledOrder();
+    const id = shuffledOrder[i];
+    playSong(findSongById(id));
+  } else {
+    const id = ids[i];
+    playSong(findSongById(id));
+  }
+}
+
+function makeShuffledOrder(){
+  const ids = getCurrentPlaylistIds().slice();
+  for(let i=ids.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [ids[i],ids[j]]=[ids[j],ids[i]] }
+  shuffledOrder = ids;
+}
+
+function playSong(s){
+  if(!s) return;
+  player.src = s.url;
+  songTitle.textContent = s.title;
+  songArtist.textContent = s.artist || '';
+  player.play();
+  likeBtn.textContent = state.favorites.includes(s.id)?'❤️':'🤍';
+  renderPlaylistTracks(searchInput.value);
+  renderFavorites();
+  displayLyricsForSong(s);
+  startAudioAnalyser();
+}
+
+// Controls wiring
+playpauseBtn.onclick = ()=>{ if(player.paused) player.play(); else player.pause(); };
+prevBtn.onclick = ()=>{ navigateTrack(-1); };
+nextBtn.onclick = ()=>{ navigateTrack(1); };
+
+function navigateTrack(dir){
+  const ids = getCurrentPlaylistIds();
+  if(state.shuffle){
+    if(!shuffledOrder) makeShuffledOrder();
+    // find current position in shuffledOrder
+    const currentId = getCurrentTrackId();
+    let pos = shuffledOrder.indexOf(currentId);
+    if(pos === -1) pos = 0;
+    pos = (pos + dir + shuffledOrder.length) % shuffledOrder.length;
+    const nextId = shuffledOrder[pos];
+    playSong(findSongById(nextId));
+  } else {
+    trackIndex = (trackIndex + dir + ids.length) % ids.length;
+    playTrackIndex(trackIndex);
+  }
+}
+
+// Loop modes: 0 off, 1 loop one, 2 loop all
+let loopMode = 0;
+loopBtn.onclick = ()=>{
+  loopMode = (loopMode+1)%3;
+  if(loopMode===0){ player.loop=false; loopBtn.textContent='🔁 Off'; }
+  else if(loopMode===1){ player.loop=true; loopBtn.textContent='🔂 One'; }
+  else { player.loop=false; loopBtn.textContent='🔁 All'; }
+};
+
+// Like / favorites
+function toggleFavorite(id){ if(state.favorites.includes(id)) state.favorites=state.favorites.filter(x=>x!==id); else state.favorites.push(id); saveState(); renderFavorites(); }
+likeBtn.onclick = ()=>{ const id = getCurrentTrackId(); if(id) toggleFavorite(id); likeBtn.textContent = state.favorites.includes(id)?'❤️':'🤍'; };
+
+// Volume & progress
+volumeSlider.oninput = ()=>{ player.volume = parseFloat(volumeSlider.value); localStorage.setItem('player_volume', volumeSlider.value); };
+player.ontimeupdate = ()=>{
+  if(player.duration) progress.value = (player.currentTime/player.duration)*100;
+};
+progress.oninput = ()=>{ if(player.duration) player.currentTime = (progress.value/100)*player.duration; };
+
+// player end handling
+player.onended = ()=>{
+  if(loopMode===1) { player.currentTime = 0; player.play(); }
+  else if(loopMode===2) { navigateTrack(1); }
+  else { navigateTrack(1); }
+};
+
+// Search
+searchInput.oninput = (e)=>{ renderPlaylistTracks(e.target.value); };
+
+// Playlist creation
+document.getElementById('createPlaylist').onclick = ()=>{
+  const name = document.getElementById('newPlaylistName').value.trim();
+  if(!name) return alert('Enter playlist name');
+  if(state.playlists[name]) return alert('Playlist exists');
+  state.playlists[name] = [];
+  saveState(); buildPlaylistsUI();
+};
+
+// playlist select
+playlistSelectEl.onchange = (e)=>{ currentPlaylistName = e.target.value; renderPlaylistTracks(); highlightSelectedPlaylist(); };
+
+// Favorites view toggle
+favoritesViewBtn.onclick = ()=>{ const el = document.querySelector('.sidebar'); el.scrollTop = 9999; }
+
+// Theme toggle
+themeToggle.onclick = ()=>{ state.theme = state.theme==='dark'?'light':'dark'; document.body.classList.toggle('light', state.theme==='light'); themeToggle.textContent = state.theme==='light'?'🌞':'🌙'; saveState(); }
+
+// Shuffle
+shuffleBtn.onclick = ()=>{ state.shuffle = !state.shuffle; shuffleBtn.textContent = state.shuffle? '🔀 On':'🔀 Off'; saveState(); shuffledOrder=null; }
+shuffleBtn.textContent = state.shuffle? '🔀 On':'🔀 Off';
+
+// Visualizer (Web Audio API)
+function startAudioAnalyser(){
+  try{
+    if(!audioContext){
+      audioContext = new (window.AudioContext||window.webkitAudioContext)();
+      analyser = audioContext.createAnalyser(); analyser.fftSize = 256;
+    }
+    if(sourceNode) sourceNode.disconnect();
+    sourceNode = audioContext.createMediaElementSource(player);
+    sourceNode.connect(analyser);
+    analyser.connect(audioContext.destination);
+    drawVisualizer();
+  }catch(e){ console.warn('WebAudio not available', e); }
+}
+
+// draw visualizer
+const canvas = visualizerCanvas; const ctx = canvas.getContext('2d');
+function resizeCanvas(){ canvas.width = canvas.clientWidth; canvas.height = canvas.clientHeight; }
+window.addEventListener('resize', resizeCanvas); resizeCanvas();
+
+let rafId;
+function drawVisualizer(){
+  const bufferLength = analyser.frequencyBinCount;
+  const dataArray = new Uint8Array(bufferLength);
+  function draw(){
+    analyser.getByteFrequencyData(dataArray);
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    const barWidth = (canvas.width / bufferLength) * 2.5; let x=0;
+    for(let i=0;i<bufferLength;i++){
+      const v = dataArray[i]/255; const h = v*canvas.height;
+      ctx.fillStyle = 'rgba(0,230,168,0.9)';
+      ctx.fillRect(x, canvas.height - h, barWidth, h);
+      x += barWidth + 1;
+    }
+    rafId = requestAnimationFrame(draw);
+  }
+  if(rafId) cancelAnimationFrame(rafId);
+  draw();
+}
+
+// Lyrics viewer
+function displayLyricsForSong(s){
+  if(!s || !s.lyrics){ lyricsContent.textContent = 'No lyrics available'; return; }
+  lyricsContent.textContent = s.lyrics; // simple display; sync supported if s.lyricsTime exists in future
+}
+
+// Track highlighting when metadata loads
+player.onplay = ()=>{ document.querySelectorAll('.track-list li').forEach(li=>li.classList.toggle('active', li.dataset.id===getCurrentTrackId())); document.getElementById('equalizer').classList.add('playing'); };
+player.onpause = ()=>{ document.getElementById('equalizer').classList.remove('playing'); };
+
+// Initialization
+function init(){
+  buildPlaylistsUI(); renderPlaylistTracks(); renderFavorites(); playTrackIndex(trackIndex);
+}
+
+init();
+
+// Save state on unload
+window.addEventListener('beforeunload', ()=> saveState());
+
+
+
